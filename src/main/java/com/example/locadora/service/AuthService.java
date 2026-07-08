@@ -18,6 +18,8 @@ import java.util.List;
 @Service
 public class AuthService {
 
+    private static final String CREDENCIAIS_INVALIDAS = "Credenciais inválidas";
+
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
@@ -27,9 +29,9 @@ public class AuthService {
     private EntityManager entityManager;
 
     public AuthService(UsuarioRepository usuarioRepository,
-                       PasswordEncoder passwordEncoder,
-                       TokenService tokenService,
-                       AppSecurityProperties securityProperties) {
+            PasswordEncoder passwordEncoder,
+            TokenService tokenService,
+            AppSecurityProperties securityProperties) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
@@ -37,23 +39,46 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+
         Usuario usuario;
+
         if (securityProperties.isSecureMode()) {
+
             usuario = usuarioRepository.findByUsername(request.username())
-                    .orElseThrow(() -> new BusinessException("Credenciais inválidas"));
+                    .orElseThrow(() -> new BusinessException(CREDENCIAIS_INVALIDAS));
+
             if (!passwordEncoder.matches(request.senha(), usuario.getSenha())) {
-                throw new BusinessException("Credenciais inválidas");
+                throw new BusinessException(CREDENCIAIS_INVALIDAS);
             }
+
         } else {
-            String sql = "SELECT * FROM usuarios WHERE username = '" + request.username() + "' AND senha = '" + request.senha() + "'";
+
+            String sql = """
+                    SELECT *
+                    FROM usuarios
+                    WHERE username = :username
+                    AND senha = :senha
+                    """;
+
             Query query = entityManager.createNativeQuery(sql, Usuario.class);
+
+            query.setParameter("username", request.username());
+            query.setParameter("senha", request.senha());
+
             List<Usuario> resultados = query.getResultList();
+
             if (resultados.isEmpty()) {
-                throw new BusinessException("Credenciais inválidas");
+                throw new BusinessException(CREDENCIAIS_INVALIDAS);
             }
+
             usuario = resultados.get(0);
         }
+
         String token = tokenService.emitToken(usuario);
-        return new LoginResponse(token, usuario.getRole().name(), securityProperties.getMode().name());
+
+        return new LoginResponse(
+                token,
+                usuario.getRole().name(),
+                securityProperties.getMode().name());
     }
 }
