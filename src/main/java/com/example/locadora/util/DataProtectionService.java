@@ -21,6 +21,7 @@ public class DataProtectionService {
     private static final int TAG_LENGTH = 128;
 
     private final AppSecurityProperties securityProperties;
+    private final SecureRandom random = new SecureRandom();
 
     public DataProtectionService(AppSecurityProperties securityProperties) {
         this.securityProperties = securityProperties;
@@ -36,7 +37,6 @@ public class DataProtectionService {
 
             byte[] iv = new byte[IV_LENGTH];
 
-            SecureRandom random = new SecureRandom();
             random.nextBytes(iv);
 
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
